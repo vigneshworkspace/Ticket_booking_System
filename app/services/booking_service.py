@@ -25,14 +25,6 @@ class BookingService:
     async def create_booking(
         self, data: BookingCreate, user_id: UUID
     ) -> BookingResponse:
-        """
-        Create a booking:
-        1. Lock the requested seats
-        2. Create a pending booking
-        3. Link seats to the booking
-        4. Update available_seats count
-        """
-        # Verify event exists
         event = await self.event_repo.get_by_id(data.event_id)
         if not event:
             raise NotFoundException(detail="Event not found")
@@ -42,15 +34,12 @@ class BookingService:
                 detail=f"Only {event.available_seats} seats available"
             )
 
-        # Lock seats (will raise if conflict)
         await self.seat_service.lock_seats(data.event_id, data.seat_numbers, user_id)
 
-        # Get the seat objects to link them
         seats = await self.seat_repo.get_by_event_and_numbers(
             data.event_id, data.seat_numbers
         )
 
-        # Create booking
         booking = Booking(
             user_id=user_id,
             event_id=data.event_id,
@@ -58,7 +47,6 @@ class BookingService:
         )
         created_booking = await self.booking_repo.create(booking)
 
-        # Link seats to booking
         seat_ids = [s.id for s in seats]
         await self.booking_repo.add_seats_to_booking(created_booking.id, seat_ids)
 
@@ -72,12 +60,6 @@ class BookingService:
         )
 
     async def confirm_booking(self, booking_id: UUID, user_id: UUID) -> BookingResponse:
-        """
-        Confirm a booking after payment:
-        1. Change booking status to confirmed
-        2. Change seat status to booked
-        3. Decrease available_seats
-        """
         booking = await self.booking_repo.get_by_id(booking_id)
         if not booking:
             raise NotFoundException(detail="Booking not found")
@@ -90,11 +72,9 @@ class BookingService:
                 detail=f"Booking is already {booking.status}"
             )
 
-        # Get linked seat IDs
         seat_ids = await self.booking_repo.get_booking_seat_ids(booking_id)
         seats = await self.seat_repo.get_booked_by_booking(seat_ids)
 
-        # Mark seats as booked
         seat_numbers = []
         for seat in seats:
             seat.status = SeatStatus.BOOKED.value
@@ -102,12 +82,10 @@ class BookingService:
             seat.locked_by = None
             seat_numbers.append(seat.seat_number)
 
-        # Update available seats on event
         event = await self.event_repo.get_by_id(booking.event_id)
         if event:
             event.available_seats -= len(seats)
 
-        # Update booking status
         booking.status = BookingStatus.CONFIRMED.value
         updated = await self.booking_repo.update(booking)
 
@@ -121,12 +99,6 @@ class BookingService:
         )
 
     async def cancel_booking(self, booking_id: UUID, user_id: UUID) -> BookingResponse:
-        """
-        Cancel a booking:
-        1. Change booking status to cancelled
-        2. Release seats back to available
-        3. Increase available_seats
-        """
         booking = await self.booking_repo.get_by_id(booking_id)
         if not booking:
             raise NotFoundException(detail="Booking not found")
@@ -137,11 +109,9 @@ class BookingService:
         if booking.status == BookingStatus.CANCELLED.value:
             raise ConflictException(detail="Booking is already cancelled")
 
-        # Get linked seat IDs
         seat_ids = await self.booking_repo.get_booking_seat_ids(booking_id)
         seats = await self.seat_repo.get_booked_by_booking(seat_ids)
 
-        # Release seats
         seat_numbers = []
         for seat in seats:
             seat.status = SeatStatus.AVAILABLE.value
@@ -149,12 +119,10 @@ class BookingService:
             seat.locked_by = None
             seat_numbers.append(seat.seat_number)
 
-        # Update available seats on event
         event = await self.event_repo.get_by_id(booking.event_id)
         if event:
             event.available_seats += len(seats)
 
-        # Update booking status
         booking.status = BookingStatus.CANCELLED.value
         updated = await self.booking_repo.update(booking)
 
@@ -168,7 +136,6 @@ class BookingService:
         )
 
     async def get_booking(self, booking_id: UUID) -> BookingResponse:
-        """Get a booking by ID."""
         booking = await self.booking_repo.get_by_id(booking_id)
         if not booking:
             raise NotFoundException(detail="Booking not found")
@@ -189,7 +156,6 @@ class BookingService:
     async def list_user_bookings(
         self, user_id: UUID, skip: int = 0, limit: int = 100
     ):
-        """List bookings for a user."""
         bookings = await self.booking_repo.get_by_user(user_id, skip, limit)
         results = []
         for b in bookings:

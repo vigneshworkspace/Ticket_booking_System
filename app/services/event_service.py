@@ -14,7 +14,6 @@ class EventService:
         self.seat_repo = SeatRepository(db)
 
     async def create_event(self, data: EventCreate, organizer_id: UUID) -> EventResponse:
-        """Create an event and auto-generate seats."""
         event = Event(
             title=data.title,
             description=data.description,
@@ -26,12 +25,11 @@ class EventService:
         )
         created_event = await self.event_repo.create(event)
 
-        # Auto-generate seats (A1, A2, ..., A10, B1, B2, ...)
         seats = []
         seat_count = 0
         row_letter = ord("A")
         while seat_count < data.total_seats:
-            for col in range(1, 11):  # 10 seats per row
+            for col in range(1, 11):
                 if seat_count >= data.total_seats:
                     break
                 seat = Seat(
@@ -47,14 +45,12 @@ class EventService:
         return EventResponse.model_validate(created_event)
 
     async def get_event(self, event_id: UUID) -> EventResponse:
-        """Get an event by ID."""
         event = await self.event_repo.get_by_id(event_id)
         if not event:
             raise NotFoundException(detail="Event not found")
         return EventResponse.model_validate(event)
 
     async def list_events(self, skip: int = 0, limit: int = 100):
-        """List all events."""
         events = await self.event_repo.get_all(skip=skip, limit=limit)
         total = await self.event_repo.count()
         return {
@@ -65,7 +61,6 @@ class EventService:
     async def update_event(
         self, event_id: UUID, data: EventUpdate, organizer_id: UUID
     ) -> EventResponse:
-        """Update an event (only by its organizer)."""
         event = await self.event_repo.get_by_id(event_id)
         if not event:
             raise NotFoundException(detail="Event not found")
@@ -87,7 +82,6 @@ class EventService:
         return EventResponse.model_validate(updated)
 
     async def delete_event(self, event_id: UUID, organizer_id: UUID) -> None:
-        """Delete an event (only by its organizer)."""
         event = await self.event_repo.get_by_id(event_id)
         if not event:
             raise NotFoundException(detail="Event not found")

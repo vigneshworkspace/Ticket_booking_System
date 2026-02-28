@@ -31,5 +31,4 @@ class Event(Base):
         nullable=False,
     )
 
-    # Relationships
     seats = relationship("Seat", back_populates="event", cascade="all, delete-orphan")

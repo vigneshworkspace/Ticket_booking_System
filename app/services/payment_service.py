@@ -14,11 +14,6 @@ class PaymentService:
         self.booking_repo = BookingRepository(db)
 
     async def create_payment(self, data: PaymentCreate, user_id: UUID) -> PaymentResponse:
-        """
-        Process a payment for a booking.
-        In a real system, this would integrate with a payment gateway.
-        """
-        # Verify booking exists and belongs to user
         booking = await self.booking_repo.get_by_id(data.booking_id)
         if not booking:
             raise NotFoundException(detail="Booking not found")
@@ -31,12 +26,10 @@ class PaymentService:
                 detail=f"Cannot pay for a booking with status: {booking.status}"
             )
 
-        # Check if payment already exists
         existing_payment = await self.payment_repo.get_by_booking(data.booking_id)
         if existing_payment and existing_payment.status == PaymentStatus.SUCCESS.value:
             raise BadRequestException(detail="Payment already processed for this booking")
 
-        # Simulate payment processing (always succeeds in this demo)
         payment = Payment(
             booking_id=data.booking_id,
             amount=data.amount,
@@ -47,14 +40,12 @@ class PaymentService:
         return PaymentResponse.model_validate(created_payment)
 
     async def get_payment(self, payment_id: UUID) -> PaymentResponse:
-        """Get payment details by ID."""
         payment = await self.payment_repo.get_by_id(payment_id)
         if not payment:
             raise NotFoundException(detail="Payment not found")
         return PaymentResponse.model_validate(payment)
 
     async def get_payment_by_booking(self, booking_id: UUID) -> PaymentResponse:
-        """Get payment for a specific booking."""
         payment = await self.payment_repo.get_by_booking(booking_id)
         if not payment:
             raise NotFoundException(detail="Payment not found for this booking")

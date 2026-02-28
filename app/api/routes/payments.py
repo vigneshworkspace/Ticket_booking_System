@@ -15,7 +15,6 @@ async def create_payment(
     current_user=Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Process a payment for a booking."""
     service = PaymentService(db)
     return await service.create_payment(data, current_user.id)
 
@@ -26,6 +25,5 @@ async def get_payment(
     current_user=Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Get payment details."""
     service = PaymentService(db)
     return await service.get_payment(payment_id)

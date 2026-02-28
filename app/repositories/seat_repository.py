@@ -25,7 +25,6 @@ class SeatRepository:
         return list(result.scalars().all())
 
     async def get_available_by_event(self, event_id: UUID) -> list[Seat]:
-        """Get available seats (including expired locked seats)."""
         now = datetime.now(timezone.utc)
         result = await self.db.execute(
             select(Seat).where(
@@ -39,7 +38,6 @@ class SeatRepository:
         )
         seats = list(result.scalars().all())
 
-        # Also check for expired locks
         expired_result = await self.db.execute(
             select(Seat).where(
                 and_(
@@ -51,7 +49,6 @@ class SeatRepository:
         )
         expired_seats = list(expired_result.scalars().all())
 
-        # Release expired locks
         for seat in expired_seats:
             seat.status = SeatStatus.AVAILABLE.value
             seat.locked_until = None
@@ -78,7 +75,6 @@ class SeatRepository:
     async def get_by_event_and_numbers_for_update(
         self, event_id: UUID, seat_numbers: list[str]
     ) -> list[Seat]:
-        """Get seats with row-level lock for update (SELECT ... FOR UPDATE)."""
         result = await self.db.execute(
             select(Seat)
             .where(

@@ -13,7 +13,6 @@ async def get_current_user(
     token: str = Depends(oauth2_scheme),
     db: AsyncSession = Depends(get_db),
 ):
-    """Dependency to get the current authenticated user from JWT token."""
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="Could not validate credentials",
@@ -36,8 +35,6 @@ async def get_current_user(
 
 
 def require_role(*roles: UserRole):
-    """Dependency factory that checks if the current user has one of the required roles."""
-
     async def role_checker(current_user=Depends(get_current_user)):
         if current_user.role not in [r.value for r in roles]:
             raise HTTPException(

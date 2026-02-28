@@ -16,7 +16,6 @@ async def create_event(
     current_user=Depends(require_role(UserRole.ORGANIZER, UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
 ):
-    """Create a new event (Organizer/Admin only)."""
     service = EventService(db)
     return await service.create_event(data, current_user.id)
 
@@ -27,7 +26,6 @@ async def list_events(
     limit: int = Query(100, ge=1, le=100),
     db: AsyncSession = Depends(get_db),
 ):
-    """List all events (public)."""
     service = EventService(db)
     result = await service.list_events(skip=skip, limit=limit)
     return result["items"]
@@ -38,7 +36,6 @@ async def get_event(
     event_id: UUID,
     db: AsyncSession = Depends(get_db),
 ):
-    """Get event details (public)."""
     service = EventService(db)
     return await service.get_event(event_id)
 
@@ -50,7 +47,6 @@ async def update_event(
     current_user=Depends(require_role(UserRole.ORGANIZER, UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
 ):
-    """Update an event (Organizer who created it / Admin)."""
     service = EventService(db)
     return await service.update_event(event_id, data, current_user.id)
 
@@ -61,6 +57,5 @@ async def delete_event(
     current_user=Depends(require_role(UserRole.ORGANIZER, UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
 ):
-    """Delete an event (Organizer who created it / Admin)."""
     service = EventService(db)
     await service.delete_event(event_id, current_user.id)

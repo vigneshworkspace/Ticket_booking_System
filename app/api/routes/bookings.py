@@ -15,7 +15,6 @@ async def create_booking(
     current_user=Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Create a new booking with seat selection."""
     service = BookingService(db)
     return await service.create_booking(data, current_user.id)
 
@@ -27,7 +26,6 @@ async def list_bookings(
     current_user=Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """List current user's bookings."""
     service = BookingService(db)
     return await service.list_user_bookings(current_user.id, skip, limit)
 
@@ -38,7 +36,6 @@ async def get_booking(
     current_user=Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Get booking details."""
     service = BookingService(db)
     return await service.get_booking(booking_id)
 
@@ -49,7 +46,6 @@ async def confirm_booking(
     current_user=Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Confirm a booking after payment."""
     service = BookingService(db)
     return await service.confirm_booking(booking_id, current_user.id)
 
@@ -60,6 +56,5 @@ async def cancel_booking(
     current_user=Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Cancel a booking and release seats."""
     service = BookingService(db)
     return await service.cancel_booking(booking_id, current_user.id)

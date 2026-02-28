@@ -23,5 +23,4 @@ class Seat(Base):
         nullable=False,
     )
 
-    # Relationships
     event = relationship("Event", back_populates="seats")

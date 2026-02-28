@@ -11,13 +11,10 @@ class AuthService:
         self.user_repo = UserRepository(db)
 
     async def register(self, request: RegisterRequest) -> User:
-        """Register a new user."""
-        # Check if email already exists
         existing_user = await self.user_repo.get_by_email(request.email)
         if existing_user:
             raise ConflictException(detail="Email already registered")
 
-        # Create new user
         user = User(
             email=request.email,
             password_hash=hash_password(request.password),
@@ -27,7 +24,6 @@ class AuthService:
         return await self.user_repo.create(user)
 
     async def login(self, request: LoginRequest) -> TokenResponse:
-        """Authenticate user and return JWT token."""
         user = await self.user_repo.get_by_email(request.email)
         if not user:
             raise UnauthorizedException(detail="Invalid email or password")
@@ -35,7 +31,6 @@ class AuthService:
         if not verify_password(request.password, user.password_hash):
             raise UnauthorizedException(detail="Invalid email or password")
 
-        # Create access token
         access_token = create_access_token(
             data={"sub": str(user.id), "role": user.role}
         )

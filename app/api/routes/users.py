@@ -12,7 +12,6 @@ router = APIRouter(prefix="/users", tags=["Users"])
 async def get_current_user_profile(
     current_user=Depends(get_current_user),
 ):
-    """Get current user profile."""
     return UserResponse.model_validate(current_user)
 
 
@@ -22,6 +21,5 @@ async def update_current_user_profile(
     current_user=Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Update current user profile."""
     service = UserService(db)
     return await service.update_user(current_user.id, data)

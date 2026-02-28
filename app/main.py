@@ -18,7 +18,6 @@ from app.exceptions.exception_handlers import (
 
 settings = get_settings()
 
-# Configure logging
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
@@ -28,7 +27,6 @@ logger = logging.getLogger("ticket_booking")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Application lifespan events."""
     logger.info("Starting up Event Ticket Booking API...")
     await init_db()
     logger.info("Database tables created successfully.")
@@ -43,23 +41,19 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-# Setup middleware
 setup_cors(app)
 app.add_middleware(LoggingMiddleware)
 app.add_middleware(RateLimiterMiddleware, max_requests=100, window_seconds=60)
 
-# Register exception handlers
 app.add_exception_handler(StarletteHTTPException, http_exception_handler)
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(Exception, generic_exception_handler)
 
-# Include API routes
 app.include_router(api_router)
 
 
 @app.get("/", tags=["Health"])
 async def health_check():
-    """Health check endpoint."""
     return {
         "status": "healthy",
         "app": settings.APP_NAME,

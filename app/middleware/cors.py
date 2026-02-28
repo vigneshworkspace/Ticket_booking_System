@@ -2,7 +2,6 @@ from fastapi.middleware.cors import CORSMiddleware
 
 
 def setup_cors(app):
-    """Configure CORS middleware for the application."""
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["*"],

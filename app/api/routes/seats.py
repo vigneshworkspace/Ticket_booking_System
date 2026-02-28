@@ -14,7 +14,6 @@ async def list_seats(
     event_id: UUID,
     db: AsyncSession = Depends(get_db),
 ):
-    """List all seats for an event (public)."""
     service = SeatService(db)
     return await service.list_seats(event_id)
 
@@ -26,6 +25,5 @@ async def lock_seats(
     current_user=Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
-    """Lock seats for booking (authenticated users)."""
     service = SeatService(db)
     return await service.lock_seats(event_id, data.seat_numbers, current_user.id)

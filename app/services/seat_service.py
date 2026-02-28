@@ -19,21 +19,15 @@ class SeatService:
         self.seat_repo = SeatRepository(db)
 
     async def list_seats(self, event_id: UUID) -> list[SeatResponse]:
-        """List all seats for an event."""
         seats = await self.seat_repo.get_by_event(event_id)
         return [SeatResponse.model_validate(s) for s in seats]
 
     async def lock_seats(
         self, event_id: UUID, seat_numbers: list[str], user_id: UUID
     ) -> list[SeatResponse]:
-        """
-        Lock seats for a user using DB row-level locking.
-        Seats are locked for SEAT_LOCK_TIMEOUT_SECONDS seconds.
-        """
         if not seat_numbers:
             raise BadRequestException(detail="No seat numbers provided")
 
-        # Get seats with row-level lock (SELECT ... FOR UPDATE)
         seats = await self.seat_repo.get_by_event_and_numbers_for_update(
             event_id, seat_numbers
         )
@@ -49,13 +43,11 @@ class SeatService:
         locked_seats = []
 
         for seat in seats:
-            # Check if seat is already booked
             if seat.status == SeatStatus.BOOKED.value:
                 raise ConflictException(
                     detail=f"Seat {seat.seat_number} is already booked"
                 )
 
-            # Check if seat is locked by another user (and lock hasn't expired)
             if (
                 seat.status == SeatStatus.LOCKED.value
                 and seat.locked_by != user_id
@@ -66,7 +58,6 @@ class SeatService:
                     detail=f"Seat {seat.seat_number} is temporarily locked by another user"
                 )
 
-            # Lock the seat
             seat.status = SeatStatus.LOCKED.value
             seat.locked_by = user_id
             seat.locked_until = now + timedelta(
@@ -77,7 +68,6 @@ class SeatService:
         return locked_seats
 
     async def release_seats(self, event_id: UUID, seat_numbers: list[str]) -> None:
-        """Release locked seats back to available."""
         seats = await self.seat_repo.get_by_event_and_numbers(event_id, seat_numbers)
         for seat in seats:
             if seat.status == SeatStatus.LOCKED.value:

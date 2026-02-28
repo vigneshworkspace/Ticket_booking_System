@@ -10,14 +10,12 @@ class UserService:
         self.user_repo = UserRepository(db)
 
     async def get_user(self, user_id: UUID) -> UserResponse:
-        """Get a user by ID."""
         user = await self.user_repo.get_by_id(str(user_id))
         if not user:
             raise NotFoundException(detail="User not found")
         return UserResponse.model_validate(user)
 
     async def update_user(self, user_id: UUID, data: UserUpdate) -> UserResponse:
-        """Update user profile."""
         user = await self.user_repo.get_by_id(str(user_id))
         if not user:
             raise NotFoundException(detail="User not found")
@@ -31,7 +29,6 @@ class UserService:
         return UserResponse.model_validate(updated)
 
     async def list_users(self, skip: int = 0, limit: int = 100):
-        """List all users (admin)."""
         users = await self.user_repo.get_all(skip=skip, limit=limit)
         total = await self.user_repo.count()
         return {
@@ -40,7 +37,6 @@ class UserService:
         }
 
     async def delete_user(self, user_id: UUID) -> None:
-        """Delete a user (admin)."""
         user = await self.user_repo.get_by_id(str(user_id))
         if not user:
             raise NotFoundException(detail="User not found")

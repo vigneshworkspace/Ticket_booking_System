@@ -8,7 +8,6 @@ logger = logging.getLogger(__name__)
 
 
 async def http_exception_handler(request: Request, exc: StarletteHTTPException):
-    """Handle HTTP exceptions with consistent JSON format."""
     return JSONResponse(
         status_code=exc.status_code,
         content={
@@ -22,7 +21,6 @@ async def http_exception_handler(request: Request, exc: StarletteHTTPException):
 
 
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
-    """Handle validation errors with detailed error messages."""
     errors = []
     for error in exc.errors():
         errors.append({
@@ -45,7 +43,6 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
 
 async def generic_exception_handler(request: Request, exc: Exception):
-    """Handle unexpected exceptions."""
     logger.error(f"Unexpected error: {exc}", exc_info=True)
     return JSONResponse(
         status_code=500,

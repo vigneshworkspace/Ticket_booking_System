@@ -48,7 +48,6 @@ class BookingRepository:
         return booking
 
     async def add_seats_to_booking(self, booking_id: UUID, seat_ids: list[UUID]) -> None:
-        """Add seat associations to a booking."""
         for seat_id in seat_ids:
             await self.db.execute(
                 insert(booking_seats).values(
@@ -58,7 +57,6 @@ class BookingRepository:
         await self.db.flush()
 
     async def get_booking_seat_ids(self, booking_id: UUID) -> list[UUID]:
-        """Get seat IDs associated with a booking."""
         result = await self.db.execute(
             select(booking_seats.c.seat_id).where(
                 booking_seats.c.booking_id == booking_id

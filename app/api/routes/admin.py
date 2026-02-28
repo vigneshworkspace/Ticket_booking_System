@@ -18,7 +18,6 @@ async def get_reports(
     current_user=Depends(require_role(UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
 ):
-    """Get admin dashboard reports (Admin only)."""
     event_repo = EventRepository(db)
     booking_repo = BookingRepository(db)
     payment_repo = PaymentRepository(db)
@@ -41,7 +40,6 @@ async def list_users(
     current_user=Depends(require_role(UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
 ):
-    """List all users (Admin only)."""
     service = UserService(db)
     result = await service.list_users(skip=skip, limit=limit)
     return result["users"]
@@ -53,6 +51,5 @@ async def delete_user(
     current_user=Depends(require_role(UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
 ):
-    """Delete a user (Admin only)."""
     service = UserService(db)
     await service.delete_user(user_id)
