@@ -1,0 +1,29 @@
+from uuid import UUID
+from fastapi import APIRouter, Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+from database.session import get_db
+from core.dependencies import get_current_user
+from services.seat_service import SeatService
+from schemas.seat_schemas import SeatResponse, SeatLockRequest
+
+router = APIRouter(prefix="/events", tags=["Seats"])
+
+
+@router.get("/{event_id}/seats", response_model=list[SeatResponse])
+async def list_seats(
+    event_id: UUID,
+    db: AsyncSession = Depends(get_db),
+):
+    service = SeatService(db)
+    return await service.list_seats(event_id)
+
+
+@router.post("/{event_id}/seats/lock", response_model=list[SeatResponse])
+async def lock_seats(
+    event_id: UUID,
+    data: SeatLockRequest,
+    current_user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    service = SeatService(db)
+    return await service.lock_seats(event_id, data.seat_numbers, current_user.id)

@@ -1,0 +1,105 @@
+services:
+  api_gateway:
+    build:
+      context: .
+      dockerfile: api_gateway/Dockerfile
+    container_name: api_gateway
+    depends_on:
+      - auth_service
+      - event_service
+      - booking_service
+    ports:
+      - "8000:8000"
+    environment:
+      - AUTH_SERVICE_URL=http://auth_service:8001
+      - EVENT_SERVICE_URL=http://event_service:8002
+      - BOOKING_SERVICE_URL=http://booking_service:8003
+    networks:
+      - booking_network
+    restart: always
+
+  auth_service:
+    build:
+      context: .
+      dockerfile: auth_service/Dockerfile
+    container_name: auth_service
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8001:8001"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/ticket_booking
+      - JWT_SECRET_KEY=super-secret-jwt-key-change-in-production
+      - JWT_ALGORITHM=HS256
+      - JWT_ACCESS_TOKEN_EXPIRE_MINUTES=60
+    networks:
+      - booking_network
+    restart: always
+
+  event_service:
+    build:
+      context: .
+      dockerfile: event_service/Dockerfile
+    container_name: event_service
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8002:8002"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/ticket_booking
+      - JWT_SECRET_KEY=super-secret-jwt-key-change-in-production
+      - JWT_ALGORITHM=HS256
+      - JWT_ACCESS_TOKEN_EXPIRE_MINUTES=60
+      - SEAT_LOCK_TIMEOUT_SECONDS=300
+    networks:
+      - booking_network
+    restart: always
+
+  booking_service:
+    build:
+      context: .
+      dockerfile: booking_service/Dockerfile
+    container_name: booking_service
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8003:8003"
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://postgres:postgres@db:5432/ticket_booking
+      - JWT_SECRET_KEY=super-secret-jwt-key-change-in-production
+      - JWT_ALGORITHM=HS256
+      - JWT_ACCESS_TOKEN_EXPIRE_MINUTES=60
+      - SEAT_LOCK_TIMEOUT_SECONDS=300
+    networks:
+      - booking_network
+    restart: always
+
+  db:
+    image: postgres:15-alpine
+    container_name: ticket_booking_db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: ticket_booking
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - booking_network
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: always
+
+networks:
+  booking_network:
+    driver: bridge
+
+volumes:
+  postgres_data:

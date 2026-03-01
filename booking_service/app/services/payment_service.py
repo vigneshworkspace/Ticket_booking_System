@@ -1,0 +1,52 @@
+from uuid import UUID
+from sqlalchemy.ext.asyncio import AsyncSession
+from models.payment import Payment
+from repositories.payment_repository import PaymentRepository
+from repositories.booking_repository import BookingRepository
+from schemas.payment_schemas import PaymentCreate, PaymentResponse
+from exceptions.custom_exceptions import NotFoundException, BadRequestException
+from utils.constants import PaymentStatus, BookingStatus
+
+
+class PaymentService:
+    def __init__(self, db: AsyncSession):
+        self.payment_repo = PaymentRepository(db)
+        self.booking_repo = BookingRepository(db)
+
+    async def create_payment(self, data: PaymentCreate, user_id: UUID) -> PaymentResponse:
+        booking = await self.booking_repo.get_by_id(data.booking_id)
+        if not booking:
+            raise NotFoundException(detail="Booking not found")
+
+        if booking.user_id != user_id:
+            raise BadRequestException(detail="You can only pay for your own bookings")
+
+        if booking.status != BookingStatus.PENDING.value:
+            raise BadRequestException(
+                detail=f"Cannot pay for a booking with status: {booking.status}"
+            )
+
+        existing_payment = await self.payment_repo.get_by_booking(data.booking_id)
+        if existing_payment and existing_payment.status == PaymentStatus.SUCCESS.value:
+            raise BadRequestException(detail="Payment already processed for this booking")
+
+        payment = Payment(
+            booking_id=data.booking_id,
+            amount=data.amount,
+            status=PaymentStatus.SUCCESS.value,
+        )
+        created_payment = await self.payment_repo.create(payment)
+
+        return PaymentResponse.model_validate(created_payment)
+
+    async def get_payment(self, payment_id: UUID) -> PaymentResponse:
+        payment = await self.payment_repo.get_by_id(payment_id)
+        if not payment:
+            raise NotFoundException(detail="Payment not found")
+        return PaymentResponse.model_validate(payment)
+
+    async def get_payment_by_booking(self, booking_id: UUID) -> PaymentResponse:
+        payment = await self.payment_repo.get_by_booking(booking_id)
+        if not payment:
+            raise NotFoundException(detail="Payment not found for this booking")
+        return PaymentResponse.model_validate(payment)
